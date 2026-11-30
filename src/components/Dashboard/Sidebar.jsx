@@ -26,7 +26,7 @@ const Sidebar = ({ isOpen, onNavigate }) => {
     },
     {
       path: '/dashboard/customers',
-      name: 'Customers',
+      name: 'Vendors',
       icon: <RiUserLine size={20} />
     },
     {

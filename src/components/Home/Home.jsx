@@ -99,7 +99,12 @@ function VaultScene() {
       ref={sceneRef}
       onPointerMove={handlePointerMove}
       onPointerLeave={() => setPointer({ x: 0, y: 0 })}
-      style={{ '--pointer-x': `${pointer.x}px`, '--pointer-y': `${pointer.y}px` }}
+      style={{
+        '--pointer-x': `${pointer.x}px`,
+        '--pointer-y': `${pointer.y}px`,
+        '--pointer-rotate-x': `${pointer.x * 0.28}deg`,
+        '--pointer-rotate-y': `${pointer.y * 0.22}deg`,
+      }}
       aria-label="Illustration of a secure digital vault surrounded by invoices, bills, and receipts"
       role="img"
     >

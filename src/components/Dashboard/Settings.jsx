@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { FiUser, FiLock, FiBell, FiDollarSign, FiGrid, FiSave, FiX, FiLoader, FiCamera } from 'react-icons/fi';
+import { FiUser, FiLock, FiSave, FiLoader, FiCamera, FiTrash2, FiX } from 'react-icons/fi';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../utils/supabaseClient';
 import { toast } from 'react-hot-toast';
@@ -14,6 +14,9 @@ const Settings = () => {
   const { addNotification } = useNotifications();
   const [activeTab, setActiveTab] = useState('profile');
   const [loading, setLoading] = useState(false);
+  const [showDeleteAccount, setShowDeleteAccount] = useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   // Add security state
   const [securityForm, setSecurityForm] = useState({
@@ -187,6 +190,15 @@ const Settings = () => {
       if (securityForm.newPassword !== securityForm.confirmPassword) {
         throw new Error('New passwords do not match');
       }
+      if (securityForm.newPassword.length < 8) {
+        throw new Error('New password must be at least 8 characters long.');
+      }
+      if (!/\d/.test(securityForm.newPassword)) {
+        throw new Error('New password must include at least one number.');
+      }
+      if (!/[!@#$%^&*]/.test(securityForm.newPassword)) {
+        throw new Error('New password must include a special character (!@#$%^&*).');
+      }
 
       // Ensure session exists (refresh if necessary)
       let { data: sessionData } = await supabase.auth.getSession();
@@ -262,6 +274,35 @@ const Settings = () => {
     }));
   };
 
+  const handleDeleteAccount = async (event) => {
+    event.preventDefault();
+    if (deleteConfirmation.trim().toLowerCase() !== (user?.email || '').toLowerCase()) {
+      toast.error('Enter your account email to confirm deletion.');
+      return;
+    }
+
+    setDeletingAccount(true);
+    try {
+      const { error } = await supabase.functions.invoke('delete-account');
+      if (error) {
+        let message = error.message;
+        try {
+          const response = await error.context?.json();
+          if (response?.error) message = response.error;
+        } catch {
+          // Keep the SDK error message when the function response is unavailable.
+        }
+        throw new Error(message || 'Account deletion failed.');
+      }
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+      localStorage.removeItem('userProfile');
+      window.location.replace('/');
+    } catch (error) {
+      toast.error(error.message || 'Could not delete your account. Please try again.');
+      setDeletingAccount(false);
+    }
+  };
+
   return (
     <div className="settings-container">
       <div className="page-header">
@@ -314,7 +355,7 @@ const Settings = () => {
                   <input
                     type="file"
                     id="avatar"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/gif"
                     onChange={handleAvatarUpload}
                     hidden
                   />
@@ -331,6 +372,7 @@ const Settings = () => {
                       </>
                     )}
                   </label>
+                  <p className="settings-photo-hint">Save your profile after choosing a photo to keep it.</p>
                 </div>
               </div>
 
@@ -403,6 +445,7 @@ const Settings = () => {
                     <label>Current Password</label>
                     <input
                       type="password"
+                      autoComplete="current-password"
                       value={securityForm.currentPassword}
                       onChange={(e) => handleSecurityInputChange('currentPassword', e.target.value)}
                       required
@@ -413,6 +456,8 @@ const Settings = () => {
                     <label>New Password</label>
                     <input
                       type="password"
+                      autoComplete="new-password"
+                      minLength={8}
                       value={securityForm.newPassword}
                       onChange={(e) => handleSecurityInputChange('newPassword', e.target.value)}
                       required
@@ -437,6 +482,8 @@ const Settings = () => {
                     <label>Confirm New Password</label>
                     <input
                       type="password"
+                      autoComplete="new-password"
+                      minLength={8}
                       value={securityForm.confirmPassword}
                       onChange={(e) => handleSecurityInputChange('confirmPassword', e.target.value)}
                       required
@@ -452,10 +499,50 @@ const Settings = () => {
                   </button>
                 </form>
               </div>
+
+              <section className="settings-danger-zone" aria-labelledby="delete-account-title">
+                <div>
+                  <h3 id="delete-account-title">Delete account</h3>
+                  <p>Permanently delete your account, invoices, tasks, profile, and uploaded files.</p>
+                </div>
+                <button type="button" className="settings-delete-button" onClick={() => setShowDeleteAccount(true)}>
+                  <FiTrash2 aria-hidden="true" /> Delete account
+                </button>
+              </section>
             </div>
           )}
         </div>
       </div>
+
+      {showDeleteAccount && (
+        <div className="delete-account-overlay" onMouseDown={(event) => {
+          if (event.target === event.currentTarget && !deletingAccount) setShowDeleteAccount(false);
+        }}>
+          <section className="delete-account-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-description">
+            <button type="button" className="delete-dialog-close" onClick={() => setShowDeleteAccount(false)} disabled={deletingAccount} aria-label="Close dialog"><FiX /></button>
+            <span className="delete-dialog-icon"><FiTrash2 aria-hidden="true" /></span>
+            <h2 id="delete-dialog-title">Delete your account?</h2>
+            <p id="delete-dialog-description">This permanently removes your profile, invoices, tasks, and uploaded invoice files. This action cannot be undone.</p>
+            <form onSubmit={handleDeleteAccount}>
+              <label htmlFor="delete-account-email">Type your account email to confirm: <strong>{user?.email}</strong></label>
+              <input
+                id="delete-account-email"
+                type="email"
+                autoComplete="email"
+                value={deleteConfirmation}
+                onChange={(event) => setDeleteConfirmation(event.target.value)}
+                required
+              />
+              <div className="delete-dialog-actions">
+                <button type="button" className="delete-cancel-button" onClick={() => setShowDeleteAccount(false)} disabled={deletingAccount}>Cancel</button>
+                <button type="submit" className="delete-confirm-button" disabled={deletingAccount || deleteConfirmation.trim().toLowerCase() !== (user?.email || '').toLowerCase()}>
+                  {deletingAccount ? <><FiLoader className="animate-spin" /> Deleting…</> : 'Permanently delete'}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
     </div>
   );
 };

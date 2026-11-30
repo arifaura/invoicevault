@@ -460,7 +460,7 @@
 .vault-body {
   position: absolute;
   inset: 12px 18px 28px;
-  transform: translate3d(var(--pointer-x), var(--pointer-y), 0) rotateX(-4deg) rotateY(-16deg);
+  transform: translate3d(var(--pointer-x), var(--pointer-y), 0) rotateX(calc(-4deg - var(--pointer-rotate-y, 0deg))) rotateY(calc(-16deg + var(--pointer-rotate-x, 0deg)));
   transform-style: preserve-3d;
   transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }

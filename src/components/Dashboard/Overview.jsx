@@ -211,9 +211,7 @@ const Overview = () => {
       const now = new Date();
       const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
       const daysRemaining = Math.ceil((expiration.getTime() - todayUtc) / 86400000);
-      if (daysRemaining >= -30 && daysRemaining <= 60) {
-        reminders.push({ ...invoice, daysRemaining, expiration });
-      }
+      reminders.push({ ...invoice, daysRemaining, expiration });
     });
 
     const categories = [...categoryTotals.entries()]
@@ -254,7 +252,7 @@ const Overview = () => {
         percentage: maxCategoryTotal > 0 ? (category.total / maxCategoryTotal) * 100 : 0
       })),
       maxMonthlyTotal: Math.max(...months.map(month => month.total), 0),
-      reminders: reminders.sort((a, b) => a.daysRemaining - b.daysRemaining).slice(0, 5)
+      reminders: reminders.sort((a, b) => a.daysRemaining - b.daysRemaining).slice(0, 8)
     };
   }, [recentInvoices, spendCurrency]);
 
@@ -648,8 +646,8 @@ const Overview = () => {
               <div className="insight-title">
                 <span className="insight-icon warranties"><FiShield /></span>
                 <div>
-                  <h2>Warranty reminders</h2>
-                  <p>Expired recently or expiring in the next 60 days</p>
+                  <h2>Warranty tracker</h2>
+                  <p>Coverage status for your recorded warranties</p>
                 </div>
               </div>
             </div>
@@ -678,7 +676,7 @@ const Overview = () => {
                 ))}
               </ul>
             ) : (
-              <p className="insight-empty">No warranties expiring soon.</p>
+              <p className="insight-empty">No warranties recorded yet. Add a warranty period to an invoice to track it here.</p>
             )}
           </div>
         </section>
