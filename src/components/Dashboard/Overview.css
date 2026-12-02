@@ -967,6 +967,17 @@ body::-webkit-scrollbar-thumb:hover {
     box-shadow: 0 14px 28px -22px rgba(32, 41, 79, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 
+.warranty-card {
+    display: flex;
+    height: 360px;
+    min-height: 360px;
+    flex-direction: column;
+}
+
+.warranty-card .insight-header {
+    flex: 0 0 auto;
+}
+
 .insight-header,
 .insight-title {
     display: flex;
@@ -1220,12 +1231,39 @@ body::-webkit-scrollbar-thumb:hover {
 }
 
 .warranty-reminder-list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    min-height: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
     gap: 0.65rem;
     margin: 0;
-    padding: 0;
+    padding: 0 0.35rem 0 0;
+    overflow-y: auto;
     list-style: none;
+    scrollbar-color: var(--border-color) transparent;
+    scrollbar-width: thin;
+}
+
+.warranty-reminder-list::-webkit-scrollbar {
+    width: 7px;
+}
+
+.warranty-reminder-list::-webkit-scrollbar-thumb {
+    border-radius: 99px;
+    background: var(--border-color);
+}
+
+.warranty-reminder-list::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.warranty-reminder-list li {
+    flex: 0 0 auto;
+}
+
+.warranty-card .insight-empty {
+    min-height: 0;
+    flex: 1 1 auto;
 }
 
 .warranty-reminder {
@@ -1286,6 +1324,21 @@ body::-webkit-scrollbar-thumb:hover {
 .warranty-reminder-status.expired {
     color: #c34359;
     background: #ffeaee;
+}
+
+.warranty-reminder-status.urgent {
+    color: #b42318;
+    background: #fee4e2;
+}
+
+.warranty-reminder-status.soon {
+    color: #a76b0c;
+    background: #fff3da;
+}
+
+.warranty-reminder-status.active {
+    color: #087443;
+    background: #dcfae6;
 }
 
 .sr-only {
@@ -1560,6 +1613,21 @@ body::-webkit-scrollbar-thumb:hover {
 [data-theme="dark"] .warranty-reminder-status.expired {
     color: #ff9aab;
     background: rgba(236, 92, 115, 0.16);
+}
+
+[data-theme="dark"] .warranty-reminder-status.urgent {
+    color: #ff9a91;
+    background: rgba(220, 62, 51, 0.2);
+}
+
+[data-theme="dark"] .warranty-reminder-status.soon {
+    color: #ffd27b;
+    background: rgba(245, 158, 11, 0.16);
+}
+
+[data-theme="dark"] .warranty-reminder-status.active {
+    color: #75e0a7;
+    background: rgba(39, 174, 96, 0.18);
 }
 
 @media (max-width: 1024px) {

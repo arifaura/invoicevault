@@ -93,6 +93,14 @@ const TableRowSkeleton = () => (
   </tr>
 );
 
+const formatWarrantyDaysLeft = (days) => {
+  if (days > 365) {
+    const years = Number((days / 365).toFixed(1));
+    return `${years} yr${years === 1 ? '' : 's'} left`;
+  }
+  return `${days} day${days === 1 ? '' : 's'} left`;
+};
+
 const Overview = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -252,7 +260,7 @@ const Overview = () => {
         percentage: maxCategoryTotal > 0 ? (category.total / maxCategoryTotal) * 100 : 0
       })),
       maxMonthlyTotal: Math.max(...months.map(month => month.total), 0),
-      reminders: reminders.sort((a, b) => a.daysRemaining - b.daysRemaining).slice(0, 8)
+      reminders: reminders.sort((a, b) => a.daysRemaining - b.daysRemaining)
     };
   }, [recentInvoices, spendCurrency]);
 
@@ -641,44 +649,71 @@ const Overview = () => {
             )}
           </div>
 
-          <div className="insight-card">
-            <div className="insight-header">
-              <div className="insight-title">
-                <span className="insight-icon warranties"><FiShield /></span>
-                <div>
-                  <h2>Warranty tracker</h2>
-                  <p>Coverage status for your recorded warranties</p>
+          {[
+            {
+              key: 'upcoming',
+              title: 'Upcoming warranties',
+              invoices: dashboardInsights.reminders
+                .filter(invoice => invoice.daysRemaining >= 0)
+                .sort((a, b) => a.daysRemaining - b.daysRemaining),
+              emptyMessage: 'No upcoming warranties.'
+            },
+            {
+              key: 'expired',
+              title: 'Expired warranties',
+              invoices: dashboardInsights.reminders
+                .filter(invoice => invoice.daysRemaining < 0)
+                .sort((a, b) => b.daysRemaining - a.daysRemaining),
+              emptyMessage: 'No expired warranties.'
+            }
+          ].map(group => (
+            <div className={`insight-card warranty-card warranty-card-${group.key}`} key={group.key}>
+              <div className="insight-header">
+                <div className="insight-title">
+                  <span className="insight-icon warranties"><FiShield /></span>
+                  <div>
+                    <h2>{group.title}</h2>
+                    <p>{group.invoices.length} invoice{group.invoices.length === 1 ? '' : 's'}</p>
+                  </div>
                 </div>
               </div>
+              {group.invoices.length > 0 ? (
+                <ul className="warranty-reminder-list">
+                  {group.invoices.map(invoice => (
+                    <li key={invoice.id}>
+                      <button
+                        type="button"
+                        className="warranty-reminder"
+                        onClick={() => handleViewInvoice(invoice.id)}
+                      >
+                        <span className="warranty-reminder-copy">
+                          <strong>{invoice.title || 'Untitled invoice'}</strong>
+                          <span>{invoice.vendor?.name || invoice.vendor_name || 'Unknown vendor'}</span>
+                        </span>
+                        <span className={`warranty-reminder-status ${
+                          invoice.daysRemaining < 0
+                            ? 'expired'
+                            : invoice.daysRemaining <= 7
+                              ? 'urgent'
+                              : invoice.daysRemaining <= 30
+                                ? 'soon'
+                                : 'active'
+                        }`}>
+                          {invoice.daysRemaining < 0
+                            ? `Expired ${Math.abs(invoice.daysRemaining)} day${Math.abs(invoice.daysRemaining) === 1 ? '' : 's'} ago`
+                            : invoice.daysRemaining === 0
+                              ? 'Expires today'
+                              : formatWarrantyDaysLeft(invoice.daysRemaining)}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="insight-empty">{group.emptyMessage}</p>
+              )}
             </div>
-            {dashboardInsights.reminders.length > 0 ? (
-              <ul className="warranty-reminder-list">
-                {dashboardInsights.reminders.map(invoice => (
-                  <li key={invoice.id}>
-                    <button
-                      type="button"
-                      className="warranty-reminder"
-                      onClick={() => handleViewInvoice(invoice.id)}
-                    >
-                      <span className="warranty-reminder-copy">
-                        <strong>{invoice.title || 'Untitled invoice'}</strong>
-                        <span>{invoice.vendor?.name || invoice.vendor_name || 'Unknown vendor'}</span>
-                      </span>
-                      <span className={`warranty-reminder-status${invoice.daysRemaining < 0 ? ' expired' : ''}`}>
-                        {invoice.daysRemaining < 0
-                          ? 'Expired'
-                          : invoice.daysRemaining === 0
-                            ? 'Expires today'
-                            : `In ${invoice.daysRemaining} day${invoice.daysRemaining === 1 ? '' : 's'}`}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="insight-empty">No warranties recorded yet. Add a warranty period to an invoice to track it here.</p>
-            )}
-          </div>
+          ))}
         </section>
       )}
 
