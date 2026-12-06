@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { FiX, FiUpload, FiCamera } from 'react-icons/fi';
 import { RiFileListLine } from 'react-icons/ri';
 import './CreateInvoiceModal.css';
@@ -11,6 +11,7 @@ const CreateInvoiceModal = ({ isOpen, onClose, initialData }) => {
   const { user } = useAuth();
   const { addNotification } = useNotifications();
   const [loading, setLoading] = useState(false);
+  const cameraInputRef = useRef(null);
   const [formData, setFormData] = useState({
     title: '',
     invoice_number: '',
@@ -34,6 +35,7 @@ const CreateInvoiceModal = ({ isOpen, onClose, initialData }) => {
     if (initialData) {
       setFormData({
         title: initialData.title || '',
+        invoice_number: initialData.invoice_number || '',
         vendor_name: initialData.vendor?.name || '',
         amount: initialData.amount || '',
         currency: initialData.currency || 'INR',
@@ -274,6 +276,7 @@ const CreateInvoiceModal = ({ isOpen, onClose, initialData }) => {
                       type="button"
                       onClick={() => setFiles(prev => ({ ...prev, mainImage: null }))}
                       className="remove-image"
+                      aria-label="Remove invoice file"
                     >
                       <FiX size={16} />
                     </button>
@@ -287,13 +290,27 @@ const CreateInvoiceModal = ({ isOpen, onClose, initialData }) => {
                       id="mainImage"
                       className="file-input"
                     />
+                    <input
+                      ref={cameraInputRef}
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      onChange={handleFileUpload}
+                      className="file-input"
+                      tabIndex="-1"
+                      aria-hidden="true"
+                    />
                     <label htmlFor="mainImage" className="upload-label">
                       <FiUpload size={24} />
                       <span>Drop or click to upload</span>
                       <span className="upload-hint">Supports: JPG, PNG, PDF</span>
                     </label>
                     {/* Mobile camera capture */}
-                    <button type="button" className="camera-capture">
+                    <button
+                      type="button"
+                      className="camera-capture"
+                      onClick={() => cameraInputRef.current?.click()}
+                    >
                       <FiCamera size={20} />
                       Capture Photo
                     </button>
