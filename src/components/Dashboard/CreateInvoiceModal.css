@@ -186,8 +186,50 @@
 
 .preview-image img {
   width: 100%;
-  height: auto;
+  max-height: 220px;
+  object-fit: contain;
   border-radius: 8px;
+}
+
+.invoice-scan-actions {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.scan-invoice-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.7rem 1rem;
+  border: 0;
+  border-radius: 8px;
+  color: #fff;
+  background: linear-gradient(135deg, #6557d2, #4c63d9);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.scan-invoice-btn:hover:not(:disabled) {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
+.scan-invoice-btn:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.invoice-scan-actions p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  text-align: center;
 }
 
 .remove-image {

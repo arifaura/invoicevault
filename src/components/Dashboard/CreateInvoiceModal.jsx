@@ -1,17 +1,20 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { FiX, FiUpload, FiCamera } from 'react-icons/fi';
-import { RiFileListLine } from 'react-icons/ri';
+import { FiX, FiUpload, FiCamera, FiZap } from 'react-icons/fi';
 import './CreateInvoiceModal.css';
 import { supabase } from '../../utils/supabaseClient';
 import { useAuth } from '../../context/AuthContext';
 import { toast } from 'react-hot-toast';
 import { useNotifications } from '../../context/NotificationContext';
+import { extractInvoiceFieldsFromFile } from '../../utils/invoiceOcr';
 
 const CreateInvoiceModal = ({ isOpen, onClose, initialData }) => {
   const { user } = useAuth();
   const { addNotification } = useNotifications();
   const [loading, setLoading] = useState(false);
+  const [scanningInvoice, setScanningInvoice] = useState(false);
+  const [scanStatus, setScanStatus] = useState('');
   const cameraInputRef = useRef(null);
+  const scanInputRef = useRef(null);
   const [formData, setFormData] = useState({
     title: '',
     invoice_number: '',
@@ -69,6 +72,66 @@ const CreateInvoiceModal = ({ isOpen, onClose, initialData }) => {
 
     // Update UI immediately with preview
     setFiles(prev => ({ ...prev, mainImage: file }));
+  };
+
+  const scanInvoice = async (overrideFile) => {
+    const file = overrideFile instanceof File ? overrideFile : files.mainImage;
+    if (!(file instanceof File)) {
+      scanInputRef.current?.click();
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('The invoice must be 5 MB or smaller to scan.');
+      return;
+    }
+    if (!['image/jpeg', 'image/png', 'image/jpg', 'application/pdf'].includes(file.type)) {
+      toast.error('Scanning supports JPG, PNG, and PDF files.');
+      return;
+    }
+
+    setScanningInvoice(true);
+    setScanStatus('Scanning invoice…');
+    try {
+      const { fields } = await extractInvoiceFieldsFromFile(file, setScanStatus);
+      const fillableEntries = Object.entries(fields).filter(([key, value]) => {
+        if (!value) return false;
+        if (key === 'currency' && !initialData && formData.currency === 'INR') return true;
+        return !formData[key];
+      });
+
+      if (fillableEntries.length) {
+        setFormData(prev => {
+          const next = { ...prev };
+          fillableEntries.forEach(([key, value]) => {
+            if ((key === 'currency' && !initialData && prev.currency === 'INR') || !prev[key]) {
+              next[key] = value;
+            }
+          });
+          return next;
+        });
+      }
+
+      toast.success(
+        fillableEntries.length
+          ? `Autofilled ${fillableEntries.length} field${fillableEntries.length === 1 ? '' : 's'}. Review before saving.`
+          : 'Scan complete, but no empty fields could be matched.'
+      );
+    } catch (error) {
+      console.error('Invoice OCR scan failed:', error);
+      toast.error(error.message || 'Could not scan this invoice. Please enter the details manually.');
+    } finally {
+      setScanningInvoice(false);
+      setScanStatus('');
+    }
+  };
+
+  const handleScanFileSelected = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setFiles(prev => ({ ...prev, mainImage: file }));
+    await scanInvoice(file);
   };
 
   const uploadImageToStorage = async (file) => {
@@ -316,6 +379,35 @@ const CreateInvoiceModal = ({ isOpen, onClose, initialData }) => {
                     </button>
                   </div>
                 )}
+                <input
+                  ref={scanInputRef}
+                  type="file"
+                  accept="image/*,.pdf,application/pdf"
+                  onChange={handleScanFileSelected}
+                  className="file-input"
+                  tabIndex="-1"
+                  aria-hidden="true"
+                />
+                <div className="invoice-scan-actions">
+                  <button
+                    type="button"
+                    className="scan-invoice-btn"
+                    onClick={() => scanInvoice()}
+                    disabled={scanningInvoice}
+                  >
+                    <FiZap size={16} />
+                    {scanningInvoice
+                      ? (scanStatus || 'Scanning invoice…')
+                      : files.mainImage instanceof File
+                        ? 'Scan and autofill'
+                        : 'Scan & load invoice'}
+                  </button>
+                  <p>
+                    {files.mainImage instanceof File
+                      ? 'Extracts details in your browser using OCR. Review filled fields before saving.'
+                      : 'Choose a JPG, PNG, or PDF to automatically extract and fill invoice fields.'}
+                  </p>
+                </div>
               </div>
             </div>
           </div>
